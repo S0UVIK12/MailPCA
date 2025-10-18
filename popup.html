@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PCA Extractor</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 15px;
+            width: 400px;
+            box-sizing: border-box;
+        }
+        h1 {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        button {
+            background-color: #4285f4;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 12px 15px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+            margin-bottom: 10px;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #3367d6;
+        }
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        #refreshButton {
+            background-color: #f1f3f4;
+            color: #5f6368;
+            border: 1px solid #dadce0;
+        }
+        #refreshButton:hover {
+            background-color: #e8eaed;
+        }
+        .results-container {
+            margin-top: 15px;
+        }
+        .section {
+            margin-bottom: 20px;
+            background-color: #f8f9fa;
+            padding: 12px;
+            border-radius: 4px;
+        }
+        h2 {
+            font-size: 16px;
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #4285f4;
+        }
+        .result-item {
+            border-bottom: 1px solid #e0e0e0;
+            padding: 8px 0;
+        }
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        .result-item span {
+            font-weight: bold;
+        }
+        #currentEmailResults, #inboxResults {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .no-results, .error {
+            color: #666;
+            font-style: italic;
+        }
+        .error {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+        }
+        .date-value {
+            color: #0b8043;
+            font-weight: bold;
+        }
+        .snippet-text {
+            color: #5f6368;
+            font-size: 0.9em;
+            margin-top: 4px;
+        }
+        .auth-section {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background-color: #e8f0fe;
+            border-radius: 4px;
+        }
+        #signInButton {
+            background-color: #0b8043;
+            margin-right: 10px;
+            width: auto;
+        }
+        #signOutButton {
+            background-color: #db4437;
+            margin-right: 10px;
+            width: auto;
+        }
+        .auth-status {
+            flex-grow: 1;
+            color: #5f6368;
+        }
+        .auth-status.authenticated {
+            color: #0b8043;
+        }
+        .auth-status.not-authenticated {
+            color: #d32f2f;
+        }
+        .add-calendar-btn {
+            background-color: #0b8043;
+            font-size: 12px;
+            padding: 6px 10px;
+            width: auto;
+            margin-left: 10px;
+        }
+        .calendar-event-form {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f0f8ff;
+            border-radius: 4px;
+            display: none;
+        }
+        .calendar-event-form input,
+        .calendar-event-form textarea {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 8px;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+        }
+        .calendar-event-form label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: bold;
+        }
+        .tab-container {
+            display: flex;
+            margin-bottom: 15px;
+        }
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            background-color: #f1f3f4;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+        .tab.active {
+            border-bottom: 2px solid #4285f4;
+            font-weight: bold;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .success-notification {
+            background-color: #e6f4ea;
+            border-left: 4px solid #0b8043;
+            padding: 10px;
+            margin: 10px 0;
+            color: #0b8043;
+        }
+        .calendar-button {
+            background-color: #0b8043;
+            margin-left: 10px;
+            width: auto;
+            padding: 8px 12px;
+        }
+        .calendar-button:hover {
+            background-color: #0a6e38;
+        }
+    </style>
+</head>
+<body>
+    <h1>PCA Extractor</h1>
+    
+    <div id="authSection" class="auth-section">
+        <button id="signInButton">Sign in with Google</button>
+        <button id="signOutButton" style="display: none;">Sign out</button>
+        <div id="authStatus" class="auth-status not-authenticated">
+            Not connected to Google Calendar
+        </div>
+        <button id="connectCalendar" class="calendar-button">Connect Calendar</button>
+    </div>
+    
+    <div class="tab-container">
+        <div class="tab active" data-tab="extract">Extract PCA</div>
+        <div class="tab" data-tab="calendar">Calendar Events</div>
+    </div>
+    
+    <div id="extractTab" class="tab-content active">
+        <button id="extractAllButton">Extract PCA from Email & Inbox</button>
+        <button id="downloadCSV">Download Inbox Matches as CSV</button>
+        <button id="refreshButton">↻ Refresh Results</button>
+
+        <div class="results-container">
+            <div class="section">
+                <h2>Current Email</h2>
+                <div id="currentEmailResults" aria-live="polite">
+                    <p class="no-results">Click the button to extract PCA from current email.</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Inbox Emails</h2>
+                <div id="inboxResults" aria-live="polite">
+                    <p class="no-results">Click the button to find PCA in inbox emails.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="calendarTab" class="tab-content">
+        <div class="section">
+            <h2>PCA Exam Reminders</h2>
+            <p>Create calendar events for your PCA exams.</p>
+            <div id="calendarEvents">
+                <p class="no-results">No PCA events found. Extract PCA dates first.</p>
+            </div>
+            
+            <div id="calendarEventForm" class="calendar-event-form">
+                <h3>Add to Calendar</h3>
+                <form id="eventForm">
+                    <label for="eventTitle">Title:</label>
+                    <input type="text" id="eventTitle" value="PCA Exam" required>
+                    
+                    <label for="eventDate">Date:</label>
+                    <input type="datetime-local" id="eventDate" required>
+                    
+                    <label for="eventDescription">Description:</label>
+                    <textarea id="eventDescription" rows="3"></textarea>
+                    
+                    <button type="submit" id="submitCalendarEvent">Add to Calendar</button>
+                </form>
+            </div>
+            
+            <div id="calendarSuccess" class="success-notification" style="display: none;">
+                Event added to calendar successfully! <a id="viewEventLink" href="#" target="_blank">View event</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>
